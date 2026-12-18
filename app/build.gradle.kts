@@ -15,22 +15,22 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
-    // Release signing: put your key's details in keystore.properties (never committed). See README.
-    val keys = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
-        Properties().apply { f.inputStream().use { load(it) } }
+    // Every build is signed with the key committed in signing/, so anyone can build an installable
+    // APK and updates install over each other. A git-ignored keystore.properties can override it.
+    val keys = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
     }
     signingConfigs {
-        if (keys != null) create("release") {
-            storeFile = rootProject.file(keys.getProperty("storeFile"))
-            storePassword = keys.getProperty("storePassword")
-            keyAlias = keys.getProperty("keyAlias")
-            keyPassword = keys.getProperty("keyPassword")
+        create("release") {
+            storeFile = rootProject.file(keys.getProperty("storeFile", "signing/cbreader-release.jks"))
+            storePassword = keys.getProperty("storePassword", "cbreader")
+            keyAlias = keys.getProperty("keyAlias", "cbreader")
+            keyPassword = keys.getProperty("keyPassword", "cbreader")
         }
     }
     buildTypes {
-        release {
-            signingConfig = signingConfigs.findByName("release")
-        }
+        release { signingConfig = signingConfigs.getByName("release") }
+        debug { signingConfig = signingConfigs.getByName("release") } // Run ▶ installs over a downloaded APK
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
