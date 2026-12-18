@@ -1,0 +1,11 @@
+<resources>
+    <color name="bg">#FF121212</color>
+    <color name="accent">#FFFF8F00</color>
+    <style name="Theme.CBReader" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+</resources>
