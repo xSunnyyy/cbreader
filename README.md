@@ -11,7 +11,7 @@ Android comic reader for phones, foldables and tablets.
 
 ## Install
 
-Download `app-debug.apk` from the latest **Build APK** run under the repo's Actions tab (or build it yourself, below). Open it on the phone and allow "install unknown apps" when asked.
+Download `CBReader.apk` from the repo's **Releases** page (or build it yourself, below). Open it on the phone and allow "install unknown apps" when asked.
 
 On first launch tap **Allow access** and turn on *All files access*: Android 11+ won't otherwise let an app read other apps' files in Downloads.
 
@@ -41,3 +41,25 @@ keyPassword=...
 ```
 
 Then `./gradlew assembleRelease` gives `app/build/outputs/apk/release/app-release.apk`.
+
+## Release APKs from GitHub
+
+GitHub Actions builds the app on every push. To have it build *signed* release APKs with your key:
+
+1. On Windows, copy your key file to the clipboard as text (PowerShell):
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\cbreader.jks")) | Set-Clipboard
+   ```
+2. On GitHub: **Settings → Secrets and variables → Actions → New repository secret**, and add:
+   - `KEYSTORE_BASE64`: paste the clipboard
+   - `KEYSTORE_PASSWORD`: the key store password
+   - `KEY_ALIAS`: `cbreader` (or the alias you chose)
+   - `KEY_PASSWORD`: the key password
+3. Publish a version by pushing a tag:
+   ```bash
+   git tag v1.0
+   git push origin v1.0
+   ```
+   A few minutes later **Releases** has `CBReader.apk`, ready to download on your phone.
+
+Every push also leaves the APKs under **Actions → Build APK → (latest run) → Artifacts** (needs a GitHub login; downloads as a zip).
