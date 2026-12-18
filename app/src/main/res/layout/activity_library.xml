@@ -1,0 +1,47 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true" android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingStart="20dp" android:paddingEnd="8dp" android:paddingTop="12dp" android:paddingBottom="4dp">
+        <TextView
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Comics" android:textColor="#FFFFFFFF" android:textSize="28sp" android:textStyle="bold" />
+        <Button
+            android:id="@+id/open" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="Open file" android:textColor="@color/accent" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/permission"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_margin="16dp" android:padding="16dp" android:orientation="vertical"
+        android:background="@drawable/cover_bg" android:visibility="gone">
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Allow file access so CB Reader can find the comics in your Downloads folder."
+            android:textColor="#FFDDDDDD" android:textSize="15sp" />
+        <Button
+            android:id="@+id/grant"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:text="Allow access" />
+    </LinearLayout>
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <GridView
+            android:id="@+id/grid"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:numColumns="auto_fit" android:columnWidth="120dp" android:stretchMode="columnWidth"
+            android:horizontalSpacing="14dp" android:verticalSpacing="18dp"
+            android:padding="14dp" android:clipToPadding="false" android:listSelector="@android:color/transparent" />
+        <TextView
+            android:id="@+id/empty"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:padding="32dp" android:visibility="gone"
+            android:textColor="#FF999999" android:textSize="15sp"
+            android:text="No comics in Downloads yet.\n\nCBZ, CBR, CB7, CBT, PDF, ZIP, RAR, 7Z and EPUB files show up here automatically." />
+    </FrameLayout>
+</LinearLayout>
