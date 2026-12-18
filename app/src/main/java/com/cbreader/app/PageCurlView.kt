@@ -51,6 +51,10 @@ class PageCurlView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val cache = object : LruCache<Int, Bitmap>((Runtime.getRuntime().maxMemory() / 3).toInt()) {
         override fun sizeOf(key: Int, value: Bitmap) = value.allocationByteCount
     }
+    /** Bytes of decoded pages kept in memory. */
+    var memoryBudget: Int
+        get() = cache.maxSize()
+        set(value) = cache.resize(value)
     private val pending = HashSet<Int>()
     private val failed = HashSet<Int>()
 
@@ -147,9 +151,13 @@ class PageCurlView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private fun request(p: Int) {
         if (p !in 0 until pageCount || cache.get(p) != null || p in failed || !pending.add(p)) return
         val src = source ?: return
-        // Decode at about 2x the on-screen size so zoomed bubbles stay sharp.
-        val maxW = (width * 2 / (if (spread) 2 else 1)).coerceIn(400, 2000)
-        val maxH = (height * 2).coerceIn(600, 3000)
+        // Decode at about 2x the on-screen size so zoomed bubbles stay sharp, but small enough that
+        // every page we keep (3 views = up to 6 pages, +1 spare) fits the budget. Otherwise pages
+        // evict each other forever and flicker.
+        var maxW = (width * 2 / (if (spread) 2 else 1)).coerceIn(400, 2000)
+        var maxH = (height * 2).coerceIn(600, 3000)
+        val k = Math.sqrt(memoryBudget / 4.0 / ((if (spread) 6 else 3) + 1) / (maxW.toDouble() * maxH))
+        if (k < 1) { maxW = (maxW * k).toInt(); maxH = (maxH * k).toInt() }
         worker.execute {
             val bmp = try { if (source == null) null else src.decode(p, maxW, maxH) } catch (e: Throwable) { null }
             post {
@@ -201,6 +209,8 @@ class PageCurlView(context: Context, attrs: AttributeSet?) : View(context, attrs
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.BLACK)
         if (pageCount == 0) return
+        // Neighbours first, so the cache sees the visible pages as most recently used.
+        for (v in view - 1..view + 1) if (v in 0 until viewCount) pagesOf(v).forEach(::request)
         c.save()
         c.translate(panX, panY)
         c.scale(zoom, zoom)
@@ -212,7 +222,6 @@ class PageCurlView(context: Context, attrs: AttributeSet?) : View(context, attrs
             drawPage(c, pg[1], sheet)
         }
         c.restore()
-        for (v in view - 1..view + 2) if (v in 0 until viewCount) pagesOf(v).forEach(::request)
     }
 
     /**

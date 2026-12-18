@@ -89,8 +89,12 @@ private class ArchiveSource(private val pfd: ParcelFileDescriptor, private val c
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
         var sample = 1
-        while (o.outWidth / (sample * 2) >= maxW || o.outHeight / (sample * 2) >= maxH) sample *= 2
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        while (o.outWidth / (sample * 2) >= maxW && o.outHeight / (sample * 2) >= maxH) sample *= 2
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        // inSampleSize only halves; finish the job so pages never exceed the size the cache budgeted for.
+        val s = minOf(maxW.toFloat() / bmp.width, maxH.toFloat() / bmp.height)
+        if (s >= 1f) return bmp
+        return Bitmap.createScaledBitmap(bmp, (bmp.width * s).toInt().coerceAtLeast(1), (bmp.height * s).toInt().coerceAtLeast(1), true).also { if (it !== bmp) bmp.recycle() }
     }
 
     override fun close() {
