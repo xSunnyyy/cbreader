@@ -22,3 +22,22 @@ On first launch tap **Allow access** and turn on *All files access*: Android 11+
 ```
 
 Needs JDK 17+ and the Android SDK (platform 35). The render tests can save screenshots of the curl, the spread and the bubble zoom: run them with `SHOTS=/some/dir`.
+
+## Release APK (your own signed build)
+
+Run ▶ in Android Studio installs a *debug* build. For a real release APK:
+
+1. **Build → Generate Signed App Bundle or APK → APK → Next.**
+2. Under *Key store path* click **Create new…**, save it somewhere safe **outside this folder**, set passwords, alias `cbreader`, and any name. **Back this file up**: every future update must be signed with the same key, or Android makes you uninstall (and lose reading progress) first.
+3. Choose the **release** build variant and click **Create**. The APK lands in `app/release/app-release.apk`.
+
+To build releases from the command line or the Build Variants panel instead, create `keystore.properties` next to `settings.gradle.kts` (it is git-ignored):
+
+```properties
+storeFile=C:/path/to/cbreader.jks
+storePassword=...
+keyAlias=cbreader
+keyPassword=...
+```
+
+Then `./gradlew assembleRelease` gives `app/build/outputs/apk/release/app-release.apk`.
