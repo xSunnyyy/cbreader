@@ -121,11 +121,41 @@ class ReaderRenderTest {
         assertEquals(1, pages.last())
         assertEquals(hues[1], spread.getPixel(400, 100))
         assertEquals(hues[2], spread.getPixel(1800, 100))
+        idle() // reading time: the next spread loads in the background
         touch(v, MotionEvent.ACTION_DOWN, 1900f, 1600f)
         touch(v, MotionEvent.ACTION_MOVE, 1850f, 1590f)
         touch(v, MotionEvent.ACTION_MOVE, 1300f, 1300f)
         val mid = snap(v, "fold_curl")
         val under = mid.getPixel(2190, 1715) // page 5 (yellow, shaded) shows under the lifted corner
         assertTrue(Color.green(under) > Color.blue(under) + 40)
+    }
+
+    /** Unfolded spread with big scans and a phone-sized memory budget: pages must not keep reloading (seen as flicker). */
+    @Test fun spreadPagesStayLoadedOnTightMemory() {
+        var decodes = 0
+        val big = object : PageSource {
+            override val count = 12
+            override fun decode(i: Int, maxW: Int, maxH: Int): Bitmap {
+                decodes++
+                val s = minOf(maxW / 2000f, maxH / 3000f) // honours the box, like PdfSource
+                return Bitmap.createBitmap((2000 * s).toInt(), (3000 * s).toInt(), Bitmap.Config.ARGB_8888).apply { eraseColor(hues[i % hues.size]) }
+            }
+            override fun close() {}
+        }
+        RuntimeEnvironment.setQualifiers("w2176dp-h1812dp-mdpi")
+        val act = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val v = PageCurlView(act, null)
+        act.setContentView(v)
+        v.memoryBudget = 85 * 1024 * 1024 // a normal 256 MB app heap / 3
+        v.measure(View.MeasureSpec.makeMeasureSpec(2176, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1812, View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, 2176, 1812)
+        v.setSource(big, 3) // view [3, 4]
+        repeat(10) { snap(v, "tight"); idle() }
+        val settled = decodes
+        repeat(5) { snap(v, "tight"); idle() }
+        assertEquals("pages are being re-decoded on every frame", settled, decodes)
+        val shot = snap(v, "tight_spread")
+        assertEquals(hues[3], shot.getPixel(600, 900)) // left page shown, not the grey placeholder
+        assertEquals(hues[4], shot.getPixel(1600, 900))
     }
 }
