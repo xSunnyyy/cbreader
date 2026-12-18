@@ -4,46 +4,28 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # to publish Releases from tags
+  contents: write # to attach the APK to Releases
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
 
-      - run: ./gradlew testDebugUnitTest assembleDebug
-
-      # Signed release build, only once the repo has the signing secrets (see README).
-      - name: Build signed release
-        if: env.KEYSTORE_BASE64 != ''
-        env:
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cbreader.jks"
-          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-            "$RUNNER_TEMP/cbreader.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
-          ./gradlew assembleRelease
-          rm keystore.properties "$RUNNER_TEMP/cbreader.jks"
+      - run: |
+          ./gradlew testDebugUnitTest assembleRelease
           cp app/build/outputs/apk/release/app-release.apk CBReader.apk
 
       - uses: actions/upload-artifact@v4
-        with:
-          name: cbreader-apk
-          path: |
-            CBReader.apk
-            app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: ignore
+        with: { name: CBReader-apk, path: CBReader.apk }
 
-      # Push a tag like v1.0 to publish a downloadable Release.
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Any tag (or a Release made on GitHub, which creates a tag) gets CBReader.apk attached.
+      - name: Attach APK to release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" CBReader.apk --title "CB Reader $GITHUB_REF_NAME" --generate-notes
+        run: |
+          gh release upload "$GITHUB_REF_NAME" CBReader.apk --clobber \
+            || gh release create "$GITHUB_REF_NAME" CBReader.apk --title "CB Reader $GITHUB_REF_NAME" --generate-notes

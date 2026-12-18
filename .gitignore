@@ -6,3 +6,4 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+!signing/cbreader-release.jks
